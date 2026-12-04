@@ -23,6 +23,9 @@ const TICKET_PATTERN = /TKT-(?:DB|BE|FE|QA)-[A-Z0-9-]*[A-Z0-9]/g;
 const PROFILE_PATH = 'docs/00-inputs/project-profile.md';
 const SCOPE_PATH = 'docs/01-pm/04-scope.md';
 const CHANGE_REQUEST_PATH = 'docs/change-requests.md';
+const MAP_PATH = 'docs/02-arch/00-directory-map.md';
+// 디렉토리 지도의 UX 단계 사용 줄(ARCH A6이 쓴다). "쓰지 않는다"면 UX 산출물 경고를 내지 않는다.
+const UX_UNUSED_PATTERN = /^\s*-\s*UX 단계:\s*쓰지 않는다/m;
 // 변경 요청의 단계 순서. '사람'은 프로파일(사람이 고침)이다. CR 대상은 사람·PM·ARCH뿐이다(PIPELINE.md §2-9).
 const CHANGE_REQUEST_ORDER = ['사람', 'PM', 'ARCH', 'DB', 'BE', 'FE', 'QA'];
 const CHANGE_REQUEST_TARGETS = ['사람', 'PM', 'ARCH'];
@@ -307,6 +310,8 @@ const cycleCheck = (stage, ticket) => {
   return { id: target.id, problem: `${target.id} 사이클 불일치: 프로파일 ${profileCycle}, ${target.path} ${documentCycle} (PIPELINE.md §6)` };
 };
 
+const uxUnused = () => existsSync(MAP_PATH) && UX_UNUSED_PATTERN.test(readFileSync(MAP_PATH, 'utf-8'));
+
 const main = () => {
   const { stage, post, ticket } = parseArgs(process.argv.slice(2));
   const registry = readRegistry();
@@ -314,11 +319,18 @@ const main = () => {
 
   const blocking = [];
   const warnings = [];
+  const skipUx = stage !== 'UX' && uxUnused();
+  let uxSkipped = 0;
   for (const row of rows) {
     const problem = checkRow(row, { ticket, post });
     if (!problem) continue;
     // UX 산출물은 사람 승인 후 배포되므로 없어도 막지 않는다(PIPELINE.md §3.5).
     const softOnly = row.producers.includes('UX') || (post && stage === 'UX');
+    // UX 단계를 쓰지 않는 프로젝트(디렉토리 지도)는 UX 산출물이 없는 것이 정상이다.
+    if (softOnly && skipUx && row.producers.includes('UX')) {
+      uxSkipped += 1;
+      continue;
+    }
     (softOnly ? warnings : blocking).push({ id: row.id, problem });
   }
 
@@ -349,6 +361,7 @@ const main = () => {
   console.log(`[${stage}] ${post ? '산출물' : '필수 입력'} ${rows.length}개 점검${predecessorNote}`);
   for (const { problem } of blocking) console.log(`  ✗ ${problem}`);
   for (const { problem } of warnings) console.log(`  ! ${problem} (경고: 진행은 가능, 브리핑에 미배포로 기록)`);
+  if (uxSkipped > 0) console.log(`  · UX 산출물 ${uxSkipped}개 점검 생략: 디렉토리 지도에 "UX 단계: 쓰지 않는다"`);
 
   const changeRequests = post ? { pending: [], warnings: [] } : changeRequestChecks(stage);
   for (const warning of changeRequests.warnings) console.log(`  ! ${warning}`);
