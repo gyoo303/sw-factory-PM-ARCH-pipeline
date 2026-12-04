@@ -356,6 +356,8 @@ const main = () => {
 
   const changeRequests = post ? { pending: [], warnings: [] } : changeRequestChecks(stage);
   for (const warning of changeRequests.warnings) console.log(`  ! ${warning}`);
+  // PM 실행 후: 산출물은 모두 있어도 요약 블록의 최종 확인이 대기면 ARCH가 막힌다. 여기서는 경고만 한다(PIPELINE.md §5.2).
+  if (post && stage === 'PM' && finalConfirmationCheck('ARCH')) console.log('  ! 최종 확인: 대기 — 사용자 최종 확인 전에는 ARCH가 시작하지 않는다(FINAL-PM)');
 
   const finalPending = post ? null : finalConfirmationCheck(stage);
   const profilePending = post ? null : profileConfirmationCheck(stage);
