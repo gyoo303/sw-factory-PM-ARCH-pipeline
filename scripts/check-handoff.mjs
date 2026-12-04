@@ -107,7 +107,9 @@ const placeholderToRegex = (name) =>
 
 const findFiles = (path) => {
   if (path.endsWith('/')) {
-    return existsSync(path) && statSync(path).isDirectory() && readdirSync(path).length > 0 ? [path] : [];
+    // 폴더 행은 숨김 파일(.gitkeep, .DS_Store 등)이 아닌 항목이 하나라도 있어야 있는 것으로 본다.
+    const hasContent = existsSync(path) && statSync(path).isDirectory() && readdirSync(path).some((name) => !name.startsWith('.'));
+    return hasContent ? [path] : [];
   }
   const dir = dirname(path);
   if (!existsSync(dir)) return [];
@@ -289,6 +291,15 @@ const finalConfirmationCheck = (stage) => {
   return value && value !== '확인됨' ? target.id : null;
 };
 
+// 프로파일 확인(PIPELINE.md §3.1): PM이 쓴 초안은 첫 줄이 `상태: 초안|확인 대기 …`다. 확인되기 전에는 ARCH가 시작하지 않는다.
+// 첫 줄이 `상태:`로 시작하지 않는 예전 형식(사람이 직접 쓴 프로파일)은 확인하지 않는다.
+const profileConfirmationCheck = (stage) => {
+  if (stage !== 'ARCH' || !existsSync(PROFILE_PATH)) return null;
+  const firstLine = readFileSync(PROFILE_PATH, 'utf-8').split(/\r?\n/).find((line) => line.trim() !== '') ?? '';
+  const state = firstLine.match(/^\s*상태:\s*(\S+)/)?.[1];
+  return state && state !== '확인됨' ? 'PROFILE' : null;
+};
+
 const cycleCheck = (stage, ticket) => {
   const target = stage === 'ARCH' ? { id: 'PM-SCOPE', path: SCOPE_PATH } : TICKET_STAGES.includes(stage) ? { id: 'AR-HAND', path: HANDOFF_PATH } : null;
   if (!target) return null;
@@ -347,7 +358,10 @@ const main = () => {
   for (const warning of changeRequests.warnings) console.log(`  ! ${warning}`);
 
   const finalPending = post ? null : finalConfirmationCheck(stage);
-  const pending = post ? [] : [...pendingDecisions(stage), ...changeRequests.pending, ...(finalPending ? [finalPending] : [])];
+  const profilePending = post ? null : profileConfirmationCheck(stage);
+  const pending = post
+    ? []
+    : [...pendingDecisions(stage), ...changeRequests.pending, ...[profilePending, finalPending].filter(Boolean)];
   for (const id of pending) console.log(`  ✗ 승인 대기 결정: ${id}`);
 
   if (blocking.length > 0) {

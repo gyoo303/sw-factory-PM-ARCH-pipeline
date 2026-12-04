@@ -18,9 +18,11 @@ PM → ARCH → DB → BE → FE → QA → 사람 확인 → PR merge
 
 ## 시작하는 법
 
-1. `.claude/skills/pm-agent/references/project-profile-template.md`를 `docs/00-inputs/project-profile.md`로 복사해 채웁니다(입력 문서 목록, 제약 대장, 일정·팀 등).
-2. 요구사항 원문 등 입력 문서를 `docs/00-inputs/`에 두고 프로파일 §2에 등록합니다.
-3. Claude Code에서 `pm-agent` 스킬로 PM 단계를 시작합니다. 결정이 필요한 곳에서는 선택지별 장단점을 쉬운 말로 보여 주고 묻습니다.
+1. 요구사항 문서를 `docs/00-inputs/`에 넣습니다. 형식은 자유입니다(마크다운, PDF, 워드, 슬라이드, 스프레드시트, 이미지 등).
+2. Claude Code에서 `pm-agent` 스킬로 PM 단계를 시작합니다(헤드리스: `scripts/run-stage.sh PM`).
+3. PM이 먼저 입력 문서를 등록하고 프로젝트 프로파일 초안(`docs/00-inputs/project-profile.md`: 입력 문서 목록, 제약 대장, 일정·팀 등)을 근거와 함께 씁니다. 초안을 검토하고 질문에 답해 확인하면 PM이 다음 태스크로 진행합니다. 결정이 필요한 곳에서는 선택지별 장단점을 쉬운 말로 보여 주고 묻습니다.
+
+프로파일을 직접 쓰고 싶으면 `.claude/skills/pm-agent/references/project-profile-template.md`를 복사해 채우고 첫 줄을 `상태: 확인됨 (C1, 날짜, 작성자)`로 둡니다. 이때 PM은 초안 단계를 건너뜁니다.
 
 ## 기준 문서
 

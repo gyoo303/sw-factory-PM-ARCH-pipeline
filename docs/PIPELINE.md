@@ -66,16 +66,18 @@
 
 ## 3. 산출물 표
 
-### 3.1 입력 원본 (사람이 작성, 에이전트는 읽기만)
+### 3.1 입력 원본 (사람이 넣고, 프로파일만 PM이 초안을 쓴다)
 | ID | 경로 | 만드는 단계 | 읽는 단계 (필수) | 읽는 단계 (선택) |
 |---|---|---|---|---|
-| IN-PROFILE | `docs/00-inputs/project-profile.md` (프로젝트 프로파일: 입력 문서 목록·제약 대장·일정·평가 기준, 형식은 `.claude/skills/pm-agent/references/project-profile-template.md`) | 사람 | PM, ARCH | — |
+| IN-DOCS | `docs/00-inputs/` (사용자가 넣은 입력 문서: 요구사항 원문 등, 형식 자유. 숨김 파일은 세지 않는다. 사용자가 링크로 주면 PM이 PP에서 원본 URL·가져온 날짜를 단 스냅샷 파일로 저장할 수 있다) | 사람 | PM | ARCH |
+| IN-PROFILE | `docs/00-inputs/project-profile.md` (프로젝트 프로파일: 입력 문서 목록·제약 대장·일정·평가 기준, 형식은 `.claude/skills/pm-agent/references/project-profile-template.md`. 첫 줄 상태가 `확인됨`이 되기 전까지는 PM이 초안을 쓰고, 그 뒤로는 사람만 고친다) | PM (초안, `pm-agent` PP), 사람 (확인·이후 수정) | ARCH | PM |
 | SK-PACK | `.claude/skills/pm-agent/references/packs/<name>.md` (특성별 팩, 카탈로그의 "팩" 칸이 가리키는 파일만 읽는다) | 사람 | — | PM, ARCH |
 | SK-TRAIT | `.claude/skills/pm-agent/references/trait-catalog.md` (프로젝트 특성 카탈로그, 스킬 부속 문서) | 사람 | PM, ARCH | — |
 | UX-BASE | `docs/uiux/domain/base/` | 사람 | UX | — |
 | UX-TPL | `docs/uiux/domain/templates/` (UX-BASE 작성 가이드, 예시 문장은 근거로 쓰지 않음) | 사람 | — | — |
 
-> 요구사항 원문·외부 평가 기준·참고 자료 같은 그 밖의 입력 문서는 이 표가 아니라 프로파일 §2 입력 문서 표에 ID·경로·역할로 등록한다(`docs/00-inputs/` 아래에 둔다). 점검 스크립트는 프로파일이 있는지만 확인하고, 목록의 파일이 있는지는 PM 0단계가 확인한다. 목록에 없는 파일은 에이전트가 근거로 쓰지 않는다.
+> 요구사항 원문·외부 평가 기준·참고 자료 같은 그 밖의 입력 문서는 `docs/00-inputs/` 아래에 두고, 각 문서는 이 표가 아니라 프로파일 §2 입력 문서 표에 ID·경로·형식·역할로 등록한다. 프로파일이 없으면 PM이 PP에서 폴더의 파일을 등록한다. PM 실행 전 점검은 폴더에 입력 파일이 하나 이상 있는지만 확인하고, 목록의 파일이 있는지는 PM 0단계가 확인한다. 프로파일이 `확인됨`이 된 뒤에는 목록에 없는 파일을 에이전트가 근거로 쓰지 않는다.
+> ARCH 실행 전 점검은 프로파일 첫 줄 상태가 `확인됨`이 아니면 `STATUS: AWAITING_USER_DECISION PROFILE`로 막는다(첫 줄에 상태가 없는 예전 형식은 확인하지 않는다).
 
 ### 3.2 PM
 | ID | 경로 | 만드는 단계 | 읽는 단계 (필수) | 읽는 단계 (선택) |
@@ -185,7 +187,7 @@ node scripts/check-handoff.mjs BE --post --ticket TKT-BE-M2-01
 |---|---|---|
 | `STATUS: READY <STAGE>` | 필수 입력 모두 있음, 시작 가능 | 0 |
 | `STATUS: BLOCKED_BY_MISSING <ID…>` | 필수 입력 없음·미작성·`status: blocked` | 1 |
-| `STATUS: AWAITING_USER_DECISION <ID…>` | ARCH 전 `[PENDING]` D-xx·`FINAL-PM`(요약 블록 `최종 확인: 대기`), DB·BE·FE·QA 전 `Proposed` ADR·`FINAL-ARCH`(HANDOFF `최종 확인: 대기`), 또는 대상 단계가 앞인 `제안` 상태 CR(§2-9) | 1 |
+| `STATUS: AWAITING_USER_DECISION <ID…>` | ARCH 전 `[PENDING]` D-xx·`FINAL-PM`(요약 블록 `최종 확인: 대기`)·`PROFILE`(프로파일 첫 줄이 `확인됨`이 아님), DB·BE·FE·QA 전 `Proposed` ADR·`FINAL-ARCH`(HANDOFF `최종 확인: 대기`), 또는 대상 단계가 앞인 `제안` 상태 CR(§2-9) | 1 |
 | `STATUS: DONE <STAGE>` / `STATUS: INCOMPLETE <STAGE> <ID…>` | (`--post`) 산출물 확인 결과 | 0 / 1 |
 
 - 자리표시자(`<TKT>`, `<slug>`, `xxx`, `YYYY-MM-DD`)가 있는 경로는 "해당 이름의 파일이 하나 이상 있는가"로 본다. `--post --ticket`을 주면 `<TKT>` 자리에 티켓 ID를 넣어 정확히 그 파일을 확인한다.
@@ -199,8 +201,9 @@ node scripts/check-handoff.mjs BE --post --ticket TKT-BE-M2-01
   2. (DB·BE·FE·QA) `HANDOFF.md` 티켓 표에서 내 티켓의 "선행" 열에 있는 티켓마다, 그 단계의 브리핑이 있고 `blocked`가 아니며 머리말 `tickets`에 그 티켓이 있는지 확인한다.
   3. `docs/change-requests.md`가 있으면 위 CR 규칙대로 `제안`(막음)·`승인` 미반영(경고)·내 단계 대상 `승인`(먼저 반영)을 확인한다.
   4. (ARCH·DB·BE·FE·QA) 사이클 일치: 프로파일 §1 사이클과, ARCH 전에는 `04-scope.md` 요약 블록의 "현재 사이클", 구현 단계 전에는 `HANDOFF.md` 머리의 "현재 사이클"이 같은지 확인한다. 다르면 `BLOCKED_BY_MISSING PM-SCOPE` / `AR-HAND`. 어느 한쪽에 값이 없으면(예전 형식) 확인하지 않는다.
-  5. 최종 확인: ARCH 전에는 `04-scope.md` 요약 블록, 구현 단계 전에는 `HANDOFF.md` 머리의 `최종 확인:`이 `대기`면 `AWAITING_USER_DECISION FINAL-PM` / `FINAL-ARCH`. 줄이 없으면(예전 형식) 확인하지 않는다.
-  6. 승인 대기 결정을 확인한다: ARCH 전에는 `docs/01-pm/decision-log.md`의 `[PENDING]` D-xx, DB·BE·FE·QA 전에는 `docs/02-arch/adr/`의 `상태: Proposed`. 있으면 `STATUS: AWAITING_USER_DECISION <ID…>`.
+  5. 프로파일 확인: ARCH 전에는 프로파일 첫 줄이 `상태:`로 시작하는데 `확인됨`이 아니면 `AWAITING_USER_DECISION PROFILE`.
+  6. 최종 확인: ARCH 전에는 `04-scope.md` 요약 블록, 구현 단계 전에는 `HANDOFF.md` 머리의 `최종 확인:`이 `대기`면 `AWAITING_USER_DECISION FINAL-PM` / `FINAL-ARCH`. 줄이 없으면(예전 형식) 확인하지 않는다.
+  7. 승인 대기 결정을 확인한다: ARCH 전에는 `docs/01-pm/decision-log.md`의 `[PENDING]` D-xx, DB·BE·FE·QA 전에는 `docs/02-arch/adr/`의 `상태: Proposed`. 있으면 `STATUS: AWAITING_USER_DECISION <ID…>`.
 - 실행 후 (`--post`): 레지스트리에서 `만드는 단계`에 내 단계가 있는 모든 행의 파일이 있는지, 실행 전 1번의 제목·머리말 조건을 만족하는지 확인한다. `--ticket`이면 `<TKT>` 자리에 티켓 ID를 넣는다. 결과는 `STATUS: DONE <STAGE> (수동 점검)` 또는 `STATUS: INCOMPLETE <STAGE> <ID…> (수동 점검)`.
 
 ### 5.2 단계 실행 — `scripts/run-stage.sh`
@@ -228,6 +231,8 @@ scripts/run-stage.sh DB TKT-DB-M3-01
 **멈춘 뒤 할 일** (STATUS의 ID → 사람이 고칠 곳)
 | STATUS에 나온 ID | 사람이 할 일 |
 |---|---|
+| `PROFILE` | PM이 쓴 프로파일 초안(`docs/00-inputs/project-profile.md`)을 검토한다: 입력 문서 등록(역할·제외 구간·읽지 못한 범위), 근거를 단 값, `## 초안 질문`의 `답:` 줄. 틀린 값은 직접 고치고, 첫 줄을 `상태: 확인됨 (C1, 날짜, 확인자)`로 바꾼다 |
+| `BLOCKED_BY_MISSING IN-DOCS` | `docs/00-inputs/`에 요구사항 문서를 넣는다(형식 자유) |
 | `INTAKE` | `docs/01-pm/00-intake.md` 판정표를 검토하고 첫 줄을 `상태: 확인됨 (사이클, 날짜, 확인자)`로 바꾼다 |
 | `PRO-xx` | `docs/01-pm/09-concept.md`의 그 PRO 머리줄을 `[채택 B by user, 날짜]` / `[기각]` / `[보류]`로 바꾼다. 마지막 차수면 첫 줄을 `확인됨`으로 |
 | `Q-xx` | 그 질문(`00-intake.md` `## 질문` 또는 `02-assumptions-questions.md`) 바로 아래 `답:` 줄에 고른 선택지 문구나 자기 말을 적는다 |
@@ -245,7 +250,7 @@ scripts/run-stage.sh DB TKT-DB-M3-01
 
 ### 5.3 기본 실행 순서
 ```
-PM (P0~P9, 기획 모드면 P1.5 포함, 🔒마다 멈춤·재실행) → ARCH (A0~A8) → [승인 CR이 있으면 대상 단계 CR 반영 실행] → [마일스톤마다] HANDOFF 티켓 표의 "선행" 열 순서대로 DB·BE·FE·QA 티켓 실행
+PM (프로파일이 없으면 PP부터, P0~P9, 기획 모드면 P1.5 포함, 🔒마다 멈춤·재실행) → ARCH (A0~A8) → [승인 CR이 있으면 대상 단계 CR 반영 실행] → [마일스톤마다] HANDOFF 티켓 표의 "선행" 열 순서대로 DB·BE·FE·QA 티켓 실행
 UX: PM 전에 컨텍스트 팩 배포, FE 이후 검수 (순서 밖에서 필요할 때 실행)
 ```
 
