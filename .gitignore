@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# env files (.env.example만 커밋)
+.env*
+!.env.example
+
+# misc
+.DS_Store
+*.pem
+
+# agent pipeline run logs
+.pipeline-logs/
+
+# data
+*.json
+*.txt
+# 평가셋·실행 기록·법령 원문은 커밋한다(ADR-014, HANDOFF, ADR-015·CR-010)
+!eval/*.json
+!results/**/*.json
+!results/**/*.jsonl
+!results/**/*.txt
+!law_collector/data/statutes/*.txt
+
+# lawqa (05-structure-conventions §7)
+data/*
+!data/MANIFEST.md
+.streamlit/secrets.toml
