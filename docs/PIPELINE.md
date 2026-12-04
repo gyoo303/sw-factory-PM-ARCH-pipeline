@@ -13,7 +13,7 @@
 | 코드 | 에이전트 (스킬) | 산출 폴더 |
 |---|---|---|
 | PM | `pm-agent` | `docs/01-pm/` |
-| ARCH | `architect-agent` | `docs/02-arch/` (+ 루트 `AGENTS.md`) |
+| ARCH | `architect-agent` | `docs/02-arch/` |
 | DB | `db-agent` | `docs/03-db/` |
 | BE | `backend-agent` | `docs/04-backend/` |
 | FE | `frontend-impl` | `docs/05-frontend/` |
@@ -98,7 +98,7 @@
 ### 3.3 ARCH
 | ID | 경로 | 만드는 단계 | 읽는 단계 (필수) | 읽는 단계 (선택) |
 |---|---|---|---|---|
-| AR-MAP | `AGENTS.md` (저장소 루트, `## 디렉토리 지도` 섹션) | ARCH | DB, BE, FE, QA | — |
+| AR-MAP | `docs/02-arch/00-directory-map.md` (디렉토리 지도: 단계별 쓰는 경로 표, 폴더·문서 안내) | ARCH | DB, BE, FE, QA | — |
 | AR-DRV | `docs/02-arch/01-drivers.md` | ARCH | — | QA |
 | AR-SYS | `docs/02-arch/02-system-architecture.md` | ARCH | — | DB, BE |
 | AR-DB | `docs/02-arch/03-db-schema.md` | ARCH | DB | BE, QA |
@@ -197,7 +197,7 @@ node scripts/check-handoff.mjs BE --post --ticket TKT-BE-M2-01
 
 **수동 점검 (Node가 없어 스크립트를 실행할 수 없을 때)**: 스크립트와 같은 항목을 직접 확인하고, 같은 형식의 STATUS 줄 뒤에 `(수동 점검)`을 붙여 보고한다.
 - 실행 전
-  1. 레지스트리에서 `읽는 단계 (필수)`에 내 단계가 있는 행의 파일이 있는지 확인한다. 자리표시자 경로는 그 이름의 파일이 하나 이상 있으면 된다. `AGENTS.md`는 `## 디렉토리 지도` 제목이 있어야 한다. 브리핑 파일은 머리말이 있고 `status: blocked`가 아니어야 한다.
+  1. 레지스트리에서 `읽는 단계 (필수)`에 내 단계가 있는 행의 파일이 있는지 확인한다. 자리표시자 경로는 그 이름의 파일이 하나 이상 있으면 된다. 브리핑 파일은 머리말이 있고 `status: blocked`가 아니어야 한다.
   2. (DB·BE·FE·QA) `HANDOFF.md` 티켓 표에서 내 티켓의 "선행" 열에 있는 티켓마다, 그 단계의 브리핑이 있고 `blocked`가 아니며 머리말 `tickets`에 그 티켓이 있는지 확인한다.
   3. `docs/change-requests.md`가 있으면 위 CR 규칙대로 `제안`(막음)·`승인` 미반영(경고)·내 단계 대상 `승인`(먼저 반영)을 확인한다.
   4. (ARCH·DB·BE·FE·QA) 사이클 일치: 프로파일 §1 사이클과, ARCH 전에는 `04-scope.md` 요약 블록의 "현재 사이클", 구현 단계 전에는 `HANDOFF.md` 머리의 "현재 사이클"이 같은지 확인한다. 다르면 `BLOCKED_BY_MISSING PM-SCOPE` / `AR-HAND`. 어느 한쪽에 값이 없으면(예전 형식) 확인하지 않는다.

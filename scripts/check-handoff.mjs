@@ -18,7 +18,6 @@ const STAGE_PATTERN = /\b(PM|ARCH|DB|BE|FE|QA|UX)\b/g;
 const TICKET_STAGES = ['DB', 'BE', 'FE', 'QA'];
 const REGISTRY_PATH = 'docs/PIPELINE.md';
 const HANDOFF_PATH = 'docs/02-arch/HANDOFF.md';
-const MAP_HEADING = '## 디렉토리 지도';
 const PREDECESSOR_MARK = '선행';
 const TICKET_PATTERN = /TKT-(?:DB|BE|FE|QA)-[A-Z0-9-]*[A-Z0-9]/g;
 const PROFILE_PATH = 'docs/00-inputs/project-profile.md';
@@ -168,9 +167,6 @@ const checkRow = (row, { ticket, post }) => {
   const files = findFiles(path);
   if (files.length === 0) return `${row.id} 없음: ${path}`;
 
-  if (path === 'AGENTS.md' && !readFileSync(path, 'utf-8').includes(MAP_HEADING)) {
-    return `${row.id} 미작성: AGENTS.md에 '${MAP_HEADING}' 섹션 없음`;
-  }
   if (isBriefing(path)) {
     for (const file of files) {
       const status = frontMatterStatus(file);
